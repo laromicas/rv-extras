@@ -24,26 +24,20 @@ downloaded program; they give exactly the same results (see [Python version](#py
 ## Install
 
 Download the archive for your system from the
-[Releases](../../releases) page, unpack it anywhere, and you're done:
+[Releases](https://github.com/laromicas/rv-extras/releases) page and unpack it anywhere.
+There is nothing else to install:
 
 | System | Archive |
 |---|---|
-| Windows (most PCs) | `rv-extras-<version>-x86_64-pc-windows-msvc.zip` |
+| Windows | `rv-extras-<version>-x86_64-pc-windows-msvc.zip` |
 | Linux, WSL | `rv-extras-<version>-x86_64-unknown-linux-musl.tar.gz` (any distribution) |
 | Linux on ARM | `rv-extras-<version>-aarch64-unknown-linux-musl.tar.gz` |
 | macOS, Apple silicon | `rv-extras-<version>-aarch64-apple-darwin.tar.gz` |
 | macOS, Intel | `rv-extras-<version>-x86_64-apple-darwin.tar.gz` |
 
-Each archive has `rvfind`, `rvcache`, this README, the licenses and
-`config.example.ini`. A `.sha256` file next to each archive lets you check the download.
-
-- **macOS** blocks downloaded programs that aren't signed. After unpacking, run
-  `xattr -d com.apple.quarantine rvfind rvcache` once.
-- **Windows** may show a SmartScreen warning the first time; choose "More info", then
-  "Run anyway".
-
-Or build it yourself with [Rust](https://rustup.rs): `cargo install --path rust`
-(see [Building](#building)).
+[INSTALL.md](INSTALL.md) has step-by-step instructions for each system, including the
+first-run warnings on Windows and macOS, and the Python scripts. To build from the
+source code, see [BUILDING.md](BUILDING.md).
 
 ## Quick start
 
@@ -263,41 +257,11 @@ The programs are faster: on a 2.8 GiB cache with 21.9 million files, `update` to
 - If RomVault changes the cache format, the programs stop with an error rather
   than guessing.
 
-## Building
+## Building and contributing
 
-Needs [Rust](https://rustup.rs) 1.85 or newer and a C compiler (SQLite is compiled
-in).
-
-```sh
-cd rust
-cargo build --release          # programs land in rust/target/release
-cargo install --path .         # or install rvfind and rvcache into ~/.cargo/bin
-cargo build --release --no-default-features   # link the system SQLite instead
-```
-
-## Development
-
-```sh
-cd rust && cargo test                                  # Rust tests
-python3 tests/parity.py --rust-bin rust/target/release # Python and Rust give the same output
-python3 tests/make_fixture.py                          # rewrite the test cache
-python3 tools/bench.py --config config.ini --skip-export  # time both on your own cache
-python3 tools/compare_db.py a.db b.db                  # are two databases the same?
-```
-
-The tests use `tests/fixtures/sample.Cache`, a small made-up cache. A change to one
-version needs the same change in the other, or `parity.py` fails.
-
-### Releasing
-
-Versions are the release date, year.month.day without leading zeros: `2026.12.10`,
-`2027.1.5`. For a second release on the same day, use the next day's date.
-
-1. Set the version in `rust/Cargo.toml` and `python/rvconfig.py` (`VERSION`), and add a
-   section to `CHANGELOG.md`.
-2. Commit, then tag and push: `git tag v2027.1.5 && git push origin v2027.1.5`.
-3. GitHub Actions builds every platform and creates a **draft** release with the
-   archives and checksums. Check it, then publish it.
+[BUILDING.md](BUILDING.md) explains how to build the programs on each system, run the
+tests (including the check that the Python and Rust versions give the same output),
+and make a release.
 
 ## License
 

@@ -1,5 +1,10 @@
-# Push a tag like v2026.12.10 to build the programs for every platform and attach them,
-# with SHA256 checksums, to a draft GitHub release. Check the draft, then publish it.
+# Push a tag like v2026.12.10 to release. Nothing runs on ordinary pushes.
+# 1. The tag must match the version in rust/Cargo.toml and python/rvconfig.py.
+# 2. All tests run: formatting, lints and Rust tests on Windows, Linux and macOS, the
+#    Python scripts on Python 3.10 to 3.14 (same output as the Rust programs), and a
+#    build check with the oldest supported Rust.
+# 3. Only if they all pass: the programs are built for every platform and attached,
+#    with SHA256 checksums, to a draft GitHub release. Check the draft, then publish it.
 name: Release
 
 on:
@@ -13,7 +18,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  create-release:
+  version:
+    name: Tag matches the version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -29,6 +35,82 @@ jobs:
             echo "::error::Tag is $GITHUB_REF_NAME but python/rvconfig.py says VERSION $py"
             exit 1
           fi
+
+  test:
+    needs: version
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Formatting
+        working-directory: rust
+        run: cargo fmt --check
+      - name: Lints
+        working-directory: rust
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Rust tests
+        working-directory: rust
+        run: cargo test --locked
+      - name: Release build
+        working-directory: rust
+        run: cargo build --release --locked
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Python and Rust give the same output
+        run: python tests/parity.py --rust-bin rust/target/release
+
+  python-versions:
+    needs: version
+    name: Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Release build
+        working-directory: rust
+        run: cargo build --release --locked
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Python and Rust give the same output
+        run: python tests/parity.py --rust-bin rust/target/release
+
+  msrv:
+    needs: version
+    name: Oldest supported Rust (1.85)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.85
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - working-directory: rust
+        run: cargo check --all-targets --locked
+
+  create-release:
+    needs: [test, python-versions, msrv]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - uses: taiki-e/create-gh-release-action@v1
         with:
           # release notes: this version's section of CHANGELOG.md
@@ -72,7 +154,7 @@ jobs:
           build-tool: ${{ matrix.build-tool || 'cargo' }}
           manifest-path: rust/Cargo.toml
           locked: true
-          include: README.md,LICENSE-MIT,LICENSE-APACHE,NOTICE,CHANGELOG.md,config.example.ini
+          include: README.md,INSTALL.md,LICENSE-MIT,LICENSE-APACHE,NOTICE,CHANGELOG.md,config.example.ini
           archive: rv-extras-$tag-$target
           tar: unix
           zip: windows
@@ -90,7 +172,7 @@ jobs:
         run: |
           name="rv-extras-python-$GITHUB_REF_NAME"
           mkdir "$name"
-          cp python/*.py README.md LICENSE-MIT LICENSE-APACHE NOTICE CHANGELOG.md config.example.ini "$name/"
+          cp python/*.py README.md INSTALL.md LICENSE-MIT LICENSE-APACHE NOTICE CHANGELOG.md config.example.ini "$name/"
           zip -r "$name.zip" "$name"
           sha256sum "$name.zip" > "$name.zip.sha256"
           gh release upload "$GITHUB_REF_NAME" "$name.zip" "$name.zip.sha256"

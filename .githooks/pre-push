@@ -1,0 +1,29 @@
+#!/bin/sh
+# Runs before every "git push" and stops the push if a check fails.
+# Turn it on once per clone:   git config core.hooksPath .githooks
+# Skip it for one push:        git push --no-verify
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+step() { printf '\n== pre-push: %s\n' "$1"; }
+python=python3
+command -v python3 >/dev/null 2>&1 || python=python
+
+step "formatting"
+(cd rust && cargo fmt --check)
+step "lints"
+(cd rust && cargo clippy --all-targets --locked --quiet -- -D warnings)
+step "Rust tests"
+(cd rust && cargo test --locked --quiet)
+step "release build"
+(cd rust && cargo build --release --locked --quiet)
+target=${CARGO_TARGET_DIR:-rust/target}
+step "Python and Rust give the same output"
+if out=$("$python" tests/parity.py --rust-bin "$target/release" 2>&1); then
+    printf '%s\n' "$out" | tail -n 1
+else
+    printf '%s\n' "$out" | grep -v '^  ok '   # show only what failed
+    exit 1
+fi
+
+printf '\n== pre-push: all checks passed\n\n'
