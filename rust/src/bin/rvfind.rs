@@ -111,6 +111,7 @@ fn err<E: Display>(e: E) -> String {
 #[derive(Parser)]
 #[command(
     name = "rvfind",
+    version,
     about = "Find files in a RomVault cache by hash or name."
 )]
 struct Cli {
@@ -487,9 +488,24 @@ fn cache_stat(p: &Path) -> Option<Stat> {
     fs::metadata(p).ok().map(|m| stat_of(&m))
 }
 
+/// Like Python's `Path.resolve()`: the real path of the longest part that exists,
+/// with the rest (files or folders not there yet) added back unchanged.
 fn resolve(p: &Path) -> PathBuf {
-    dunce::canonicalize(p)
-        .unwrap_or_else(|_| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()))
+    let abs = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
+    let mut rest = Vec::new();
+    let mut cur = abs.as_path();
+    loop {
+        if let Ok(real) = dunce::canonicalize(cur) {
+            return rest.iter().rev().fold(real, |acc, part| acc.join(part));
+        }
+        match (cur.parent(), cur.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_os_string());
+                cur = parent;
+            }
+            _ => return abs,
+        }
+    }
 }
 
 fn now() -> f64 {

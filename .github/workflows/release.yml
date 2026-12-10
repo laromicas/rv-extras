@@ -1,4 +1,4 @@
-# Push a tag like v0.1.0 to build the programs for every platform and attach them,
+# Push a tag like v2026.12.10 to build the programs for every platform and attach them,
 # with SHA256 checksums, to a draft GitHub release. Check the draft, then publish it.
 name: Release
 
@@ -16,12 +16,17 @@ jobs:
   create-release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Tag matches the version in Cargo.toml
+      - uses: actions/checkout@v7
+      - name: Tag matches the version in Cargo.toml and rvconfig.py
         run: |
           version=$(grep -m1 '^version' rust/Cargo.toml | cut -d'"' -f2)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag is $GITHUB_REF_NAME but rust/Cargo.toml says version $version"
+            exit 1
+          fi
+          py=$(grep -m1 '^VERSION' python/rvconfig.py | cut -d'"' -f2)
+          if [ "v$py" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag is $GITHUB_REF_NAME but python/rvconfig.py says VERSION $py"
             exit 1
           fi
       - uses: taiki-e/create-gh-release-action@v1
@@ -53,7 +58,7 @@ jobs:
             os: macos-latest
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -78,7 +83,7 @@ jobs:
     needs: create-release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Attach the Python scripts as one zip
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -6,6 +6,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+VERSION = "2026.12.10"  # keep in step with rust/Cargo.toml
 HERE = Path(__file__).resolve().parent
 DEFAULT_FILE = HERE / "config.ini"
 DEFAULTS = {

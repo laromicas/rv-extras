@@ -290,8 +290,12 @@ version needs the same change in the other, or `parity.py` fails.
 
 ### Releasing
 
-1. Update the version in `rust/Cargo.toml` and add a section to `CHANGELOG.md`.
-2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+Versions are the release date, year.month.day without leading zeros: `2026.12.10`,
+`2027.1.5`. For a second release on the same day, use the next day's date.
+
+1. Set the version in `rust/Cargo.toml` and `python/rvconfig.py` (`VERSION`), and add a
+   section to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v2027.1.5 && git push origin v2027.1.5`.
 3. GitHub Actions builds every platform and creates a **draft** release with the
    archives and checksums. Check it, then publish it.
 

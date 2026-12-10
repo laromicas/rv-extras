@@ -120,6 +120,7 @@ def main():
 
         print("rvcache")
         c.py, c.rs = py_cache, rs_cache
+        c.same("--version", ["--version"])
         c.same("summary", [str(cache)])
         c.same("summary from config", ["--config", str(config)])
         c.same("csv export", [str(cache), "--csv", csv], csv)
@@ -139,6 +140,7 @@ def main():
             print("        " + "\n        ".join(lines))
             sys.exit(1)
         c.py, c.rs = py_find, rs_find
+        c.same("--version", ["--version"])
         for db in (py_db, rs_db):
             c.same(f"status ({db.name})", ["--db", str(db), "status"])
             c.same(f"update again ({db.name})", ["--db", str(db), "update", "--workdir", str(work)])

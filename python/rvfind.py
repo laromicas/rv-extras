@@ -683,6 +683,7 @@ def main():
     ap = argparse.ArgumentParser(description="Find files in a RomVault cache by hash or name.")
     ap.add_argument("--config", help="settings file (default: config.ini next to this script)")
     ap.add_argument("--db", help="database file (overrides the config)")
+    ap.add_argument("-V", "--version", action="version", version=f"rvfind {rvconfig.VERSION}")
     sub = ap.add_subparsers(dest="command", required=True)
 
     u = sub.add_parser("update", aliases=["build"],

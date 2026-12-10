@@ -1,11 +1,11 @@
 # Changelog
 
-All notable changes to this project are listed here. Versions follow
-[Semantic Versioning](https://semver.org).
+All notable changes to this project are listed here. Versions are the
+release date, year.month.day, without leading zeros (2027.1.5 for 5 January 2027).
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-10
+## [2026.12.10] - 2026-12-10
 
 First public release.
 
@@ -14,3 +14,4 @@ First public release.
 - `rvcache`: summary of the cache, and CSV export.
 - Ready-made programs for Windows, Linux (static, any distribution) and macOS.
 - Python versions of both tools in `python/`, giving the same output.
+- `--version` (`-V`) shows the version of either tool.

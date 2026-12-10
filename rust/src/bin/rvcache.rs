@@ -17,7 +17,11 @@ use std::path::PathBuf;
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[derive(Parser)]
-#[command(name = "rvcache", about = "Read a RomVault cache file (read-only).")]
+#[command(
+    name = "rvcache",
+    version,
+    about = "Read a RomVault cache file (read-only)."
+)]
 struct Args {
     /// cache file (default: the one in config.ini)
     cache: Option<String>,

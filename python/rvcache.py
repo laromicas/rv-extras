@@ -271,6 +271,7 @@ def main():
     ap.add_argument("--config", help="settings file (default: config.ini next to this script)")
     ap.add_argument("--csv", metavar="OUT", help="export file entries to this CSV")
     ap.add_argument("--missing", action="store_true", help="export only missing files")
+    ap.add_argument("-V", "--version", action="version", version=f"rvcache {rvconfig.VERSION}")
     ap.add_argument("--under", default="", metavar="PATH", help=r'export only below this folder, e.g. "RomVault\MAME"')
     args = ap.parse_args()
     args.cache = args.cache or rvconfig.load(args.config).cache
