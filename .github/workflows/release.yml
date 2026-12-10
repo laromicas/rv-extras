@@ -68,7 +68,7 @@ jobs:
           manifest-path: rust/Cargo.toml
           locked: true
           include: README.md,LICENSE-MIT,LICENSE-APACHE,NOTICE,CHANGELOG.md,config.example.ini
-          archive: rv_extras-$tag-$target
+          archive: rv-extras-$tag-$target
           tar: unix
           zip: windows
           checksum: sha256
@@ -83,7 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          name="rv_extras-python-$GITHUB_REF_NAME"
+          name="rv-extras-python-$GITHUB_REF_NAME"
           mkdir "$name"
           cp python/*.py README.md LICENSE-MIT LICENSE-APACHE NOTICE CHANGELOG.md config.example.ini "$name/"
           zip -r "$name.zip" "$name"

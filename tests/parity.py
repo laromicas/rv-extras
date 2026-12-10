@@ -104,7 +104,7 @@ def main():
         if not (rust_bin / f"{name}{EXE}").exists():
             sys.exit(f"{rust_bin / (name + EXE)} not found. Build first: cargo build --release")
 
-    tmp = Path(tempfile.mkdtemp(prefix="rv_extras-parity-"))
+    tmp = Path(tempfile.mkdtemp(prefix="rv-extras-parity-"))
     try:
         cache = tmp / "sample.Cache"
         shutil.copyfile(FIXTURE, cache)

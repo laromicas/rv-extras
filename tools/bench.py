@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Time the Python and Rust versions of rvcache / rvfind side by side and check
-that they give the same results. Nothing in rv_extras is changed: the test
-databases and exports go to a separate folder (default ~/.cache/rv_extras-bench).
+that they give the same results. Nothing in rv-extras is changed: the test
+databases and exports go to a separate folder (default ~/.cache/rv-extras-bench).
 
     python3 tools/bench.py --config config.ini          # everything (about 25 minutes)
     python3 tools/bench.py --skip-update   # reuse the test databases from a previous run
@@ -117,7 +117,7 @@ def best_of(cmd, runs):
 def main():
     global BENCH
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dir", default=str(Path.home() / ".cache" / "rv_extras-bench"),
+    ap.add_argument("--dir", default=str(Path.home() / ".cache" / "rv-extras-bench"),
                     help="folder for test databases and exports")
     ap.add_argument("--runs", type=int, default=3, help="runs of each quick command (best kept)")
     ap.add_argument("--skip-update", action="store_true", help="reuse test databases from a previous run")

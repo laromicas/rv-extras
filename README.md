@@ -1,4 +1,4 @@
-# rv_extras: search your RomVault collection
+# rv-extras: search your RomVault collection
 
 Search everything [RomVault](https://www.romvault.com) knows about, by **hash**,
 **name** or **serial**, and find files you already have a copy of, without opening
@@ -28,11 +28,11 @@ Download the archive for your system from the
 
 | System | Archive |
 |---|---|
-| Windows (most PCs) | `rv_extras-<version>-x86_64-pc-windows-msvc.zip` |
-| Linux, WSL | `rv_extras-<version>-x86_64-unknown-linux-musl.tar.gz` (any distribution) |
-| Linux on ARM | `rv_extras-<version>-aarch64-unknown-linux-musl.tar.gz` |
-| macOS, Apple silicon | `rv_extras-<version>-aarch64-apple-darwin.tar.gz` |
-| macOS, Intel | `rv_extras-<version>-x86_64-apple-darwin.tar.gz` |
+| Windows (most PCs) | `rv-extras-<version>-x86_64-pc-windows-msvc.zip` |
+| Linux, WSL | `rv-extras-<version>-x86_64-unknown-linux-musl.tar.gz` (any distribution) |
+| Linux on ARM | `rv-extras-<version>-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Apple silicon | `rv-extras-<version>-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `rv-extras-<version>-x86_64-apple-darwin.tar.gz` |
 
 Each archive has `rvfind`, `rvcache`, this README, the licenses and
 `config.example.ini`. A `.sha256` file next to each archive lets you check the download.
