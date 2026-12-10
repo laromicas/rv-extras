@@ -1,0 +1,13 @@
+rv_extras
+Copyright (c) 2026 Lacides Miranda <laromicas@hotmail.com>
+
+This project reads the cache file of RomVault (https://www.romvault.com). The
+cache layout was worked out from RomVault's source code, RVWorld
+(https://github.com/RomVault/RVWorld), which is licensed under the Apache
+License 2.0. No RomVault code is included here.
+
+rv_extras is not affiliated with or endorsed by RomVault or its authors.
+"RomVault" is the name of their project.
+
+The release programs include SQLite (https://sqlite.org), which is in the
+public domain.

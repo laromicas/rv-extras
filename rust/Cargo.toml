@@ -1,0 +1,48 @@
+[package]
+name = "rv_extras"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Search a RomVault cache by hash, name or serial, and find duplicates, without opening RomVault"
+license = "MIT OR Apache-2.0"
+readme = "../README.md"
+keywords = ["romvault", "rom", "dat", "search", "duplicates"]
+categories = ["command-line-utilities"]
+
+[[bin]]
+name = "rvfind"
+path = "src/bin/rvfind.rs"
+
+[[bin]]
+name = "rvcache"
+path = "src/bin/rvcache.rs"
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["functions"] }
+regex = "1"
+clap = { version = "4", features = ["derive"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+rustc-hash = "2"
+dirs = "6"
+dunce = "1"
+fs4 = "0.13"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# musl's own memory allocator is slow; the static Linux release builds use mimalloc.
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = "0.1"
+
+[features]
+# Releases compile SQLite into the programs (Windows and macOS have no SQLite library
+# to link to). Build with --no-default-features to link the system SQLite instead.
+default = ["bundled"]
+bundled = ["rusqlite/bundled"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

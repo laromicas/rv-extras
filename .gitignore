@@ -1,0 +1,18 @@
+# your own settings and data
+config.ini
+*.db
+*.db.tmp
+*.Cache
+!tests/fixtures/*.Cache
+benchmark_results.md
+
+# build output
+rust/target/
+__pycache__/
+*.pyc
+
+# editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
