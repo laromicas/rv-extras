@@ -1,9 +1,10 @@
-# rv-extras: search your RomVault collection
+# rv-extras: extra tools for RomVault
 
-Search everything [RomVault](https://www.romvault.com) knows about, by **hash**,
-**name** or **serial**, and find files you already have a copy of, without opening
-RomVault. It reads RomVault's cache file (read-only), copies it into an indexed
-SQLite database, and searches that.
+Command line tools that complement [RomVault](https://www.romvault.com). Search your
+whole collection by **hash**, **name** or **serial**, see whether each result is one
+you have, are missing or is MIA, and find what's in your ToSort folders that you
+already have a copy of. It reads RomVault's cache file (read-only), copies it into an indexed
+SQLite database, and searches that. Tested with RomVault versions 3.8 and 3.9.
 
 ```
 $ rvfind serial slpm80239
