@@ -6,11 +6,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "2026.12.10"  # keep in step with rust/Cargo.toml
+VERSION = "2026.12.19"  # keep in step with rust/Cargo.toml
 HERE = Path(__file__).resolve().parent
 DEFAULT_FILE = HERE / "config.ini"
+DEFAULT_CACHE = "RomVault3_3.Cache"  # looked for in the current folder when config.ini does not set it
 DEFAULTS = {
-    "cache": r"D:\ROMVault\RomVault3_3.Cache",  # read as /mnt/d/... outside Windows
+    "cache": None,
     "database": "rvcache.db",
 }
 
@@ -53,4 +54,6 @@ def load(filename=None):
         base, source = file.resolve().parent, str(file.resolve())
     elif filename:
         sys.exit(f"Config file not found: {file}")
-    return Settings(to_path(values["cache"], base), to_path(values["database"], base), source)
+    cache = (to_path(values["cache"], base) if values["cache"]
+             else to_path(DEFAULT_CACHE, Path.cwd()))
+    return Settings(cache, to_path(values["database"], base), source)

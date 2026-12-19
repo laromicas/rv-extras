@@ -279,8 +279,11 @@ def main():
         ap.error("--missing and --under need --csv")
 
     # Read everything at once so the file is closed again as soon as possible.
-    with open(args.cache, "rb") as f:
-        data = f.read()
+    try:
+        with open(args.cache, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        sys.exit(f"Cannot read {args.cache}: {e.strerror}")
 
     out = open(args.csv, "w", newline="", encoding="utf-8") if args.csv else None
     writer = None

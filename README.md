@@ -76,8 +76,9 @@ database = rvcache.db
   file works from Windows and WSL.
 - `--config FILE`, `--db FILE` and `update --cache FILE` override it for one run.
 - Typos in setting names are reported instead of ignored.
-- Without a `config.ini`, the cache is looked for at `D:\ROMVault\RomVault3_3.Cache`
-  (`/mnt/d/ROMVault/RomVault3_3.Cache` on Linux).
+- If `config.ini` doesn't set `cache` (or there is no `config.ini`), the cache is
+  looked for as `RomVault3_3.Cache` in the current folder, so you can run the programs
+  from RomVault's folder.
 
 ## Searching
 

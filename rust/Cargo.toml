@@ -1,6 +1,6 @@
 [package]
 name = "rv-extras"
-version = "2026.12.10"
+version = "2026.12.19"
 edition = "2021"
 rust-version = "1.85"
 description = "Search a RomVault cache by hash, name or serial, and find duplicates, without opening RomVault"

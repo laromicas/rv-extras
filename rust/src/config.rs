@@ -9,8 +9,8 @@ pub struct Settings {
 }
 
 const KEYS: [&str; 2] = ["cache", "database"];
-/// read as /mnt/d/... outside Windows, like every D:\ path
-const DEFAULT_CACHE: &str = r"D:\ROMVault\RomVault3_3.Cache";
+/// looked for in the current folder when config.ini does not set `cache`
+const DEFAULT_CACHE: &str = "RomVault3_3.Cache";
 const DEFAULT_DATABASE: &str = "rvcache.db";
 
 /// The folder holding this program: config.ini is looked for there.
@@ -131,7 +131,7 @@ pub fn load(filename: Option<&str>) -> Result<Settings, String> {
     let file = filename
         .map(PathBuf::from)
         .unwrap_or_else(|| here.join("config.ini"));
-    let mut cache = DEFAULT_CACHE.to_string();
+    let mut cache: Option<String> = None;
     let mut database = DEFAULT_DATABASE.to_string();
     let mut base = here;
     let mut source = "built-in defaults (no config.ini)".to_string();
@@ -167,7 +167,7 @@ pub fn load(filename: Option<&str>) -> Result<Settings, String> {
                 continue;
             }
             match k.as_str() {
-                "cache" => cache = v.clone(),
+                "cache" => cache = Some(v.clone()),
                 _ => database = v.clone(),
             }
         }
@@ -181,7 +181,13 @@ pub fn load(filename: Option<&str>) -> Result<Settings, String> {
         return Err(format!("Config file not found: {}", file.display()));
     }
     Ok(Settings {
-        cache: to_path(&cache, &base),
+        cache: match cache {
+            Some(c) => to_path(&c, &base),
+            None => {
+                let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+                to_path(DEFAULT_CACHE, &cwd)
+            }
+        },
         database: to_path(&database, &base),
         source,
     })
