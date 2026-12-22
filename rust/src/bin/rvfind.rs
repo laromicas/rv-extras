@@ -7,6 +7,7 @@
 //!     rvfind name "*zelda*usa*.zip"        # * = any text, ? = one character
 //!     rvfind name zelda --missing          # no wildcard: "contains"
 //!     rvfind dupes                         # ToSort etc. that you already have elsewhere
+//!     rvfind dupes --within --under ToSort # copies repeated inside ToSort itself
 //!     rvfind serial "SLPM 80238"           # or SLPM-802*, matches part of a serial list
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use regex::Regex;
@@ -167,6 +168,10 @@ enum Cmd {
         /// one line per duplicate file, with where its copy is
         #[arg(long)]
         files: bool,
+        /// instead: files repeated within the subtree itself (no DAT copy needed);
+        /// keep one of each, the rest are duplicates. Best with --under.
+        #[arg(long)]
+        within: bool,
     },
 }
 
@@ -251,6 +256,7 @@ struct Search {
     files_only: bool,
     partial: bool,
     files: bool,
+    within: bool,
 }
 
 impl Search {
@@ -270,6 +276,7 @@ impl Search {
             files_only: false,
             partial: false,
             files: false,
+            within: false,
         }
     }
     fn with_common(kind: Kind, c: Common, values: Vec<String>) -> Self {
@@ -1692,8 +1699,67 @@ fn search_serial(db: &Connection, s: &Search, sink: &mut dyn Sink) -> Result<(),
     Ok(())
 }
 
+/// Files whose identical content is repeated inside the chosen subtree itself,
+/// with no DAT-set copy needed. Keep one copy of each group (the first one found);
+/// the rest are reported as duplicates, pointing at the copy that was kept. This is
+/// worked out from the files table at query time, so it follows --under.
+fn dupes_within(db: &Connection, s: &Search, sink: &mut dyn Sink) -> Result<(), String> {
+    // Resolve --under to a small set of folder ids once (the dirs table is tiny beside
+    // files, so under() runs thousands of times, not tens of millions), then scan the
+    // files table and probe that set by primary key. NOT INDEXED forces a sequential
+    // scan: left to itself the planner walks the sha1 index and does a random rowid
+    // lookup per row, which on a multi-gigabyte cache is pathologically slow.
+    let from = if under_filter(s, db).map_err(err)? {
+        db.execute_batch(
+            "CREATE TEMP TABLE scope_dirs (id INTEGER PRIMARY KEY);
+             INSERT INTO scope_dirs SELECT id FROM dirs d WHERE under(d.path)",
+        )
+        .map_err(err)?;
+        "files f NOT INDEXED JOIN scope_dirs sd ON sd.id = f.dir_id"
+    } else {
+        "files f NOT INDEXED"
+    };
+    // one pass over the files you have, then group by content within that subtree
+    db.execute_batch(&format!(
+        "CREATE TEMP TABLE scoped AS
+         SELECT f.id, f.sha1, f.size FROM {from}
+         WHERE f.got_status = 1 AND f.sha1 IS NOT NULL AND f.size > 0;
+         CREATE INDEX scoped_h ON scoped(sha1, size);
+         CREATE TEMP TABLE wgrp AS
+         SELECT sha1, size, MIN(id) AS keeper, COUNT(*) AS n
+         FROM scoped GROUP BY sha1, size HAVING COUNT(*) > 1"
+    ))
+    .map_err(err)?;
+    let (groups, extra, bytes): (i64, i64, i64) = db
+        .query_row(
+            "SELECT COUNT(*), COALESCE(SUM(n - 1), 0), COALESCE(SUM((n - 1) * size), 0) FROM wgrp",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map_err(err)?;
+    eprintln!(
+        "{} file(s) repeated within the subtree in {} group(s), {} to reclaim keeping one of each.",
+        commas(extra as i128),
+        commas(groups as i128),
+        human(bytes)
+    );
+    let sql = "SELECT f.size, f.crc, f.md5, f.sha1, d.path, n.name, kd.path, kn.name \
+         FROM wgrp g \
+         JOIN scoped sc ON sc.sha1 = g.sha1 AND sc.size = g.size AND sc.id <> g.keeper \
+         JOIN files f ON f.id = sc.id \
+         JOIN dirs d ON d.id = f.dir_id JOIN names n ON n.id = f.name_id \
+         JOIN files k ON k.id = g.keeper JOIN dirs kd ON kd.id = k.dir_id \
+         JOIN names kn ON kn.id = k.name_id \
+         ORDER BY f.size DESC, d.path, n.name";
+    run_query(db, sql, [], dupe_file_row, sink)?;
+    Ok(())
+}
+
 /// Folders and archives outside your DAT sets whose files you already have elsewhere.
 fn search_dupes(db: &Connection, s: &Search, sink: &mut dyn Sink) -> Result<(), String> {
+    if s.within {
+        return dupes_within(db, s, sink);
+    }
     let where_ = if s.partial {
         ""
     } else {
@@ -1829,10 +1895,12 @@ fn main() {
             shared,
             partial,
             files,
+            within,
         } => {
             let mut s = Search::new(Kind::Dupes, shared, Vec::new());
             s.partial = partial;
             s.files = files;
+            s.within = within;
             find(&app, s)
         }
     }

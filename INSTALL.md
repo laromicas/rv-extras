@@ -41,7 +41,7 @@ shasum -a 256 -c rv-extras-<version>-<target>.tar.gz.sha256
 ```
 
 ```powershell
-# Windows (PowerShell): the two values must be the same
+# Windows (PowerShell): the two values must match (capital letters aside)
 (Get-FileHash rv-extras-<version>-x86_64-pc-windows-msvc.zip).Hash
 Get-Content rv-extras-<version>-x86_64-pc-windows-msvc.zip.sha256
 ```

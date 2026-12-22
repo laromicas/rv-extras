@@ -6,7 +6,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "2026.12.19"  # keep in step with rust/Cargo.toml
+VERSION = "2026.12.22"  # keep in step with rust/Cargo.toml
 HERE = Path(__file__).resolve().parent
 DEFAULT_FILE = HERE / "config.ini"
 DEFAULT_CACHE = "RomVault3_3.Cache"  # looked for in the current folder when config.ini does not set it

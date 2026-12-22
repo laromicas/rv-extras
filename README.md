@@ -125,6 +125,7 @@ wildcard it matches part of a serial.
 rvfind dupes                 # folders/archives you can probably delete
 rvfind dupes --files         # one line per file, and where its copy is
 rvfind dupes --partial --under ToSort
+rvfind dupes --within --under ToSort   # copies repeated inside ToSort itself
 ```
 
 Finds folders and archives **outside your DAT sets** (in a ToSort folder, or in
@@ -135,11 +136,18 @@ their SHA1 and size match.
   your collection, biggest first, since only those can be removed whole.
 - `--partial` adds ones where some files are duplicated. `--files` lists the
   individual duplicate files, each with the path of the copy you keep.
+- `--within` changes the question: instead of needing a DAT-set copy, it finds
+  files whose content is repeated **inside the chosen subtree itself**. It keeps
+  one copy of each (the first found) and lists the rest as duplicates, each
+  pointing at the kept copy. Pair it with `--under` to scope it, e.g.
+  `--under ToSort`; with no `--under` it spans the whole cache. Because it is
+  worked out at search time rather than at update, it is slower on a big cache.
 - Empty files never count as duplicates, but do not stop an archive from counting
   as fully duplicated.
 - Only files RomVault has as present are considered; corrupt ones are skipped.
-- Duplicates inside your DAT sets are not reported: the same file in two games is
-  normal, and RomVault keeps it that way on purpose.
+- Duplicates inside your DAT sets are not reported by the default or `--partial`:
+  the same file in two games is normal, and RomVault keeps it that way on purpose.
+  (`--within` does count them if they fall inside the subtree you point it at.)
 - It only reports. It never deletes or moves anything, and it reflects the cache,
   not the disk, so check before removing.
 - Any folder RomVault scans as a ToSort location counts, such as a downloads or
@@ -160,7 +168,8 @@ their SHA1 and size match.
 | `--no-update` | skip the "cache has changed" check |
 
 `dupes` takes `--under`, `--limit`, `--output`, `--csv`, `-v` and `--no-update`
-as well, but not the status filters.
+as well, but not the status filters. Its own flags are `--partial`, `--files`
+and `--within`.
 
 ### What a result shows
 

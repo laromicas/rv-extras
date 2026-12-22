@@ -283,6 +283,26 @@ fn dupes() {
 }
 
 #[test]
+fn dupes_within() {
+    // Zelda's content sits twice inside ToSort (loose and in dupes.zip) with no
+    // DAT-set copy in that subtree: --within keeps one and reports the other,
+    // pointing at the kept copy rather than at a keeper outside ToSort.
+    let o = find(&["dupes", "--within", "--under", "ToSort", "--no-update"]);
+    assert!(
+        stderr(&o).starts_with("1 file(s) repeated within the subtree in 1 group(s)"),
+        "{}",
+        stderr(&o)
+    );
+    assert!(
+        stdout(&o).contains(
+            "ToSort\\Zelda (USA) [loose].nes\n    DUPLICATE | 272 bytes | crc a8aa3e96\n    already at: ToSort\\dupes.zip\\zelda copy.nes"
+        ),
+        "{}",
+        stdout(&o)
+    );
+}
+
+#[test]
 fn missing_database_message() {
     let b = built();
     let missing = Path::new(&b.db).with_file_name("none.db");

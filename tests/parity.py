@@ -52,6 +52,9 @@ def searches(csv):
         ["dupes"], ["dupes", "--partial"], ["dupes", "--files"], ["dupes", "--partial", "--files", "-v"],
         ["dupes", "--partial", "--files", "--output", "json"], ["dupes", "--under", "ToSort/partial", "--partial"],
         ["dupes", "--partial", "--csv", csv], ["dupes", "--limit", "1"],
+        ["dupes", "--within"], ["dupes", "--within", "--under", "ToSort"],
+        ["dupes", "--within", "--under", "ToSort", "-v"],
+        ["dupes", "--within", "--output", "json"], ["dupes", "--within", "--csv", csv],
     ]
 
 

@@ -10,6 +10,7 @@ Cache and database paths come from config.ini; --config, --db and --cache overri
     python3 rvfind.py name zelda --missing          # no wildcard: "contains"
     python3 rvfind.py name zelda --mia              # only entries flagged MIA
     python3 rvfind.py dupes                         # ToSort etc. that you already have elsewhere
+    python3 rvfind.py dupes --within --under ToSort # copies repeated inside ToSort itself
     python3 rvfind.py serial "SLPM 80238"           # or SLPM-802*, matches part of a serial list
     python3 rvfind.py name "*.chd" --under "RomVault\\Arcade" --csv chd.csv
     python3 rvfind.py name zelda --output json      # JSON array on standard output
@@ -575,8 +576,52 @@ def dupe_file_row(row):
             "serial": "", "dat_version": "", "keeper": f"{keeper_folder}\\{keeper_name}"}
 
 
+def dupes_within(db, args):
+    """Files whose identical content is repeated inside the chosen subtree itself, with no
+    DAT-set copy needed. Keep one copy of each group (the first found); the rest are the
+    duplicates, pointing at the copy that was kept. Worked out at query time, so it follows
+    --under."""
+    # Resolve --under to a small set of folder ids once (the dirs table is tiny beside
+    # files, so under() runs thousands of times, not tens of millions), then scan the
+    # files table and probe that set by primary key. NOT INDEXED forces a sequential
+    # scan: left to itself the planner walks the sha1 index and does a random rowid
+    # lookup per row, which on a multi-gigabyte cache is pathologically slow.
+    if under_filter(args, db):
+        db.executescript(
+            "CREATE TEMP TABLE scope_dirs (id INTEGER PRIMARY KEY);"
+            "INSERT INTO scope_dirs SELECT id FROM dirs d WHERE under(d.path);")
+        src = "files f NOT INDEXED JOIN scope_dirs sd ON sd.id = f.dir_id"
+    else:
+        src = "files f NOT INDEXED"
+    db.executescript(
+        "CREATE TEMP TABLE scoped AS "
+        f"SELECT f.id, f.sha1, f.size FROM {src} "
+        "WHERE f.got_status = 1 AND f.sha1 IS NOT NULL AND f.size > 0;"
+        "CREATE INDEX scoped_h ON scoped(sha1, size);"
+        "CREATE TEMP TABLE wgrp AS "
+        "SELECT sha1, size, MIN(id) AS keeper, COUNT(*) AS n "
+        "FROM scoped GROUP BY sha1, size HAVING COUNT(*) > 1")
+    groups, extra, nbytes = db.execute(
+        "SELECT COUNT(*), COALESCE(SUM(n - 1), 0), COALESCE(SUM((n - 1) * size), 0) "
+        "FROM wgrp").fetchone()
+    print(f"{extra:,} file(s) repeated within the subtree in {groups:,} group(s), "
+          f"{human(nbytes)} to reclaim keeping one of each.", file=sys.stderr)
+    sql = ("SELECT f.size, f.crc, f.md5, f.sha1, d.path, n.name, kd.path, kn.name "
+           "FROM wgrp g "
+           "JOIN scoped sc ON sc.sha1 = g.sha1 AND sc.size = g.size AND sc.id <> g.keeper "
+           "JOIN files f ON f.id = sc.id "
+           "JOIN dirs d ON d.id = f.dir_id JOIN names n ON n.id = f.name_id "
+           "JOIN files k ON k.id = g.keeper JOIN dirs kd ON kd.id = k.dir_id "
+           "JOIN names kn ON kn.id = k.name_id "
+           "ORDER BY f.size DESC, d.path, n.name")
+    yield from map(dupe_file_row, db.execute(sql))
+
+
 def search_dupes(db, args):
     """Folders and archives outside your DAT sets whose files you already have elsewhere."""
+    if args.within:
+        yield from dupes_within(db, args)
+        return
     where = " AND d.id IN (SELECT dir_id FROM dupdirs WHERE files = dup_files)" if not args.partial else ""
     under = " AND under(d.path)" if under_filter(args, db) else ""
     total, size = db.execute("SELECT COUNT(*), COALESCE(SUM(u.dup_bytes), 0) FROM dupdirs u "
@@ -735,6 +780,9 @@ def main():
                        help="folders and archives outside your DAT sets that you already have elsewhere")
     d.add_argument("--partial", action="store_true", help="also those with only some files duplicated")
     d.add_argument("--files", action="store_true", help="one line per duplicate file, with where its copy is")
+    d.add_argument("--within", action="store_true",
+                   help="instead: files repeated within the subtree itself (no DAT copy needed); "
+                        "keep one of each, the rest are duplicates. Best with --under")
     d.set_defaults(run=find, search=search_dupes)
 
     args = ap.parse_args()
