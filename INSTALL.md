@@ -35,15 +35,15 @@ the same folder, then:
 
 ```sh
 # Linux
-sha256sum -c rv-extras-<version>-<target>.tar.gz.sha256
+sha256sum -c rv-extras-<version>-<target>.sha256
 # macOS
-shasum -a 256 -c rv-extras-<version>-<target>.tar.gz.sha256
+shasum -a 256 -c rv-extras-<version>-<target>.sha256
 ```
 
 ```powershell
 # Windows (PowerShell): the two values must match (capital letters aside)
 (Get-FileHash rv-extras-<version>-x86_64-pc-windows-msvc.zip).Hash
-Get-Content rv-extras-<version>-x86_64-pc-windows-msvc.zip.sha256
+Get-Content rv-extras-<version>-x86_64-pc-windows-msvc.sha256
 ```
 
 ### 3. Unpack
